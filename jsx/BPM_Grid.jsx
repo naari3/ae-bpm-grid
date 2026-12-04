@@ -8,10 +8,30 @@
     var dll = File(root.fsName + "/BPM Grid Assets/" + DLL_NAME);
     var docked = host instanceof Panel;
 
+    // 最後に表示できた設定は AE の環境設定に残し、AE を再起動しても引き継ぐ
+    var SECTION = "BPMGrid";
+    function loadSetting(key, fallback) {
+        try {
+            if (app.settings.haveSetting(SECTION, key)) return app.settings.getSetting(SECTION, key);
+        } catch (e) {}
+        return fallback;
+    }
+    function saveSettings() {
+        try {
+            app.settings.saveSetting(SECTION, "bpm", s.bpm);
+            app.settings.saveSetting(SECTION, "meter", s.meter);
+            app.settings.saveSetting(SECTION, "offset", s.offset);
+            app.preferences.saveToDisk();
+        } catch (e) {}
+    }
+
     // パネルを開き直しても設定と表示状態を引き継ぐ
     var s = $.global.__aeBpmGridX;
     if (!s) {
-        s = { lib: null, libPath: null, ui: null, enabled: false, bpm: "120", meter: "4", offset: "0" };
+        s = {
+            lib: null, libPath: null, ui: null, enabled: false,
+            bpm: loadSetting("bpm", "120"), meter: loadSetting("meter", "4"), offset: loadSetting("offset", "0")
+        };
         $.global.__aeBpmGridX = s;
     }
     if (!docked && s.ui instanceof Window && s.ui.visible) {
@@ -95,6 +115,7 @@
             }
             s.enabled = true;
             s.bpm = bpm.text; s.meter = meter.text; s.offset = offset.text;
+            saveSettings();
             msg.text = STATES[r];
         } catch (e) {
             msg.text = e.toString();
